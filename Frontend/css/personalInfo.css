@@ -686,22 +686,30 @@ button:focus-visible {
   outline: none;
 }
 
+
 .thumb {
   position: relative;
-  height: 156px;
+  width: 100%;
+  aspect-ratio: 1250 / 780;
   overflow: hidden;
   border-bottom: 1px solid var(--border);
   background: #05070d;
 }
 
 .thumb iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 1250px;
   height: 780px;
+  max-width: none;      /* مهم: يمنع أي iframe { max-width:100% } */
   border: 0;
-  transform: scale(.2);
   transform-origin: 0 0;
   pointer-events: none;
+  overflow: hidden;
 }
+
+
 
 .sp-meta {
   display: flex;
@@ -1325,10 +1333,10 @@ button:focus-visible {
     flex-wrap: wrap;
   }
 
-  .sp-card iframe,
+  /* .sp-card iframe,
   .thumb iframe {
     transform: scale(.24);
-  }
+  } */
 
   .swal-box {
     width: min(94vw, 400px);

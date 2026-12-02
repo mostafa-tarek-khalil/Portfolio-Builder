@@ -291,6 +291,15 @@ function renderInfo() {
 }
 
 // ================= Saved portfolios =================
+function fitThumbs() {
+  document.querySelectorAll(".thumb").forEach((thumb) => {
+    const iframe = thumb.querySelector("iframe");
+    if (!iframe) return;
+    const scale = thumb.clientWidth / 1250;
+    iframe.style.transform = `scale(${scale})`;
+  });
+}
+
 function renderSaved() {
   $("savedCount").textContent = saved.length;
 
@@ -316,7 +325,7 @@ function renderSaved() {
 
             <div class="thumb">
               <iframe
-                src="portfolio.html?saved=${encodeURIComponent(portfolio.id)}"
+                src="portfolio.html?saved=${encodeURIComponent(portfolio.id)}&thumb=1"
                 loading="lazy"
                 tabindex="-1"
                 title="Preview of ${esc(portfolio.data?.name || "saved portfolio")}">
@@ -343,6 +352,11 @@ function renderSaved() {
         <p>Create another design, choose a template, and save it to see it here.</p>
         <a class="empty-saved-link" href="chooseTemplate.html">Create a portfolio</a>
       </div>`;
+
+  $("savedGrid").querySelectorAll("iframe").forEach((f) =>
+    f.addEventListener("load", fitThumbs)
+  );
+  requestAnimationFrame(fitThumbs);
 }
 
 // ================= Delete confirmation =================
@@ -494,6 +508,7 @@ async function refresh() {
 }
 
 window.addEventListener("focus", refresh);
+window.addEventListener("resize", fitThumbs);
 
 // ================= Navbar user =================
 const account = (JSON.parse(localStorage.getItem("user") || "null")) || {};
