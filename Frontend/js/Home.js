@@ -69,30 +69,35 @@ mockTabs.forEach(function (tab) {
 
 // ================= Home navbar: logged-in state =================
 (function () {
-  const currentUser = localStorage.getItem("currentUser");
-  const remembered = localStorage.getItem("rememberedUser");
-  const sessionActive = sessionStorage.getItem("sessionActive");
+  // A real JWT from the backend decides the logged-in state
+  // (not just local demo keys).
+  const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+  if (!token) return;
 
-  if (!currentUser || (!remembered && !sessionActive)) return;
+  const currentUser = localStorage.getItem("currentUser")
+    || (JSON.parse(localStorage.getItem("user") || "null") || {}).email;
+  if (!currentUser) return;
 
   const navRight = document.querySelector(".nav .nav-right");
   if (!navRight) return;
 
-  let users = [];
-  try { users = JSON.parse(localStorage.getItem("users")) || []; } catch {}
-  const account = users.find((u) => u.email === currentUser) || {};
+  let account = null;
+  try { account = JSON.parse(localStorage.getItem("user") || "null"); } catch {}
 
   let portfolio = null;
-  try { portfolio = JSON.parse(localStorage.getItem("portfolio_" + currentUser)); } catch {}
+  try { portfolio = JSON.parse(localStorage.getItem("portfolioData")); } catch {}
 
   navRight.innerHTML = `
     <a href="./personalInfo.html" class="signin btn-outline btn">
-      ${portfolio?.personal?.name || account.name || "Dashboard"}
+      ${portfolio?.name || account?.name || "Dashboard"}
     </a>
     <button id="home-logout" class="btn btn-primary" type="button">Sign Out</button>
   `;
 
   document.getElementById("home-logout").addEventListener("click", function () {
+    localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
+    localStorage.removeItem("user");
     localStorage.removeItem("currentUser");
     localStorage.removeItem("rememberedUser");
     sessionStorage.removeItem("sessionActive");

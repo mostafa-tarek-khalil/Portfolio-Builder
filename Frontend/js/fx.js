@@ -121,17 +121,17 @@
     });
   }, 1500);
 
-  /* ---------- Decorative 3D parallax on orbs (background only) ---------- */
-  window.addEventListener("mousemove", (e) => {
-    const x = (e.clientX / window.innerWidth - 0.5);
-    const y = (e.clientY / window.innerHeight - 0.5);
-    orbs.style.transform = `translate3d(${x * 30}px, ${y * 30}px, 0)`;
-  }, { passive: true });
-
   /* ---------- Floating 3D orbs (decorative) ---------- */
   const orbs = document.createElement("div");
   orbs.className = "fx-orbs";
   orbs.innerHTML =
     `<div class="fx-orb o1"></div><div class="fx-orb o2"></div><div class="fx-orb o3"></div>`;
   document.body.appendChild(orbs);
+
+  /* ---------- Decorative 3D parallax on orbs (background only) ---------- */
+  window.addEventListener("mousemove", (e) => {
+    const x = (e.clientX / window.innerWidth - 0.5);
+    const y = (e.clientY / window.innerHeight - 0.5);
+    orbs.style.transform = `translate3d(${x * 30}px, ${y * 30}px, 0)`;
+  }, { passive: true });
 })();

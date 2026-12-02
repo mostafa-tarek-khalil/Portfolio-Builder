@@ -1,9 +1,46 @@
 
-const currentUser=localStorage.getItem("currentUser");
-if(!currentUser){location.replace("Sign.html");}
-const storageKey="portfolio_"+currentUser;
-let raw={}; try{raw=JSON.parse(localStorage.getItem(storageKey))||{};}catch{}
-if(!raw.personal){location.replace("createportfolio.html");}
+const API_URL="http://127.0.0.1:3000";
+const token=localStorage.getItem("token")||sessionStorage.getItem("token");
+if(!token){location.replace("Sign.html");}
+let raw={};
+(async function(){
+  try{
+    const res=await fetch(`${API_URL}/portfolio/me`,{headers:{Authorization:`Bearer ${token}`}});
+    if(!res.ok){
+      // 404 = really no portfolio yet; anything else is a server/network problem
+      showNothingToEdit(res.status === 404 ? null : `Server error ${res.status} — is the backend running on port 3000?`);
+      return;
+    }
+    const data=await res.json();
+    raw=data.portfolio;
+    if(!raw.personal){showNothingToEdit();return;}
+    initEditPage();
+  }catch(err){
+    showNothingToEdit(`Can't reach the server at ${API_URL} — start it with: cd Backend && npm start`);
+  }
+})();
+
+// There is no portfolio to edit — show a message instead of redirecting.
+// Create and edit pages stay completely separate.
+function showNothingToEdit(serverMsg){
+  const reason = serverMsg
+    ? `<p style="color:#f87171; margin:0 0 10px;"><b>${serverMsg}</b></p>`
+    : `<p style="color:#94a3b8; max-width:420px; margin:0 auto 24px;">
+        You haven't created a portfolio yet.<br>
+        Build your first one from the dashboard first.
+      </p>`;
+  document.querySelector(".wrapper").innerHTML=`
+    <div class="card" style="text-align:center; padding:60px 30px;">
+      <i class="fa-solid fa-folder-open" style="font-size:52px; color:#94a3b8;"></i>
+      <h2 style="margin:18px 0 10px;">Nothing to edit yet</h2>
+      ${reason}
+      <a href="./personalInfo.html" class="btn primary" style="text-decoration:none; padding:12px 28px;">
+        Go to Dashboard
+      </a>
+    </div>`;
+}
+
+function initEditPage(){
 const p=raw.personal||{}, socials=raw.socials||{};
 const $=id=>document.getElementById(id);
 function set(id,v){if($(id))$(id).value=v||"";}
@@ -81,5 +118,8 @@ setTexts("#positions .item",raw.positions||[]);setTexts("#projects .item",raw.pr
 document.addEventListener("click",e=>{const b=e.target.closest(".remove");if(b){const row=b.closest(".item,.edu-row");if(row.parentElement.querySelectorAll(".item,.edu-row").length>1)row.remove();}});
 function collect(selector,kind){return [...document.querySelectorAll(selector)].map(row=>{const a=row.querySelectorAll("input"),ta=row.querySelector("textarea");if(kind==="position")return {job:a[0].value.trim(),company:a[1].value.trim(),years:a[2].value.trim(),desc:ta?.value.trim()||""};if(kind==="education")return {degree:a[0].value.trim(),school:a[1].value.trim(),years:a[2].value.trim()};return {name:a[0].value.trim(),github:a[1].value.trim(),demo:a[2].value.trim(),desc:ta?.value.trim()||""};}).filter(x=>Object.values(x).some(v=>v));}
 function convert(d){const q=d.personal||{},c=d.socials||{};return {templateId:d.templateId||1,published:true,available:true,name:q.name||"",jobTitle:q.title||"",location:q.location||"",about:q.bio||"",photo:q.photo||"",skills:d.skills||[],experience:(d.positions||[]).map(x=>({role:x.job,company:x.company,period:x.years,description:x.desc})),education:(d.education||[]).map(x=>({degree:x.degree,school:x.school,period:x.years})),projects:(d.projects||[]).map(x=>({title:x.name,description:x.desc,github:x.github,demo:x.demo})),contact:{email:q.email||"",phone:q.phone||"",linkedin:c.linkedin||"",github:c.github||"",website:c.website||""}};}
-$("edit-form").addEventListener("submit",e=>{e.preventDefault();const next={personal:{name:$("full-name").value.trim(),title:$("title").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),location:$("location").value.trim(),bio:$("bio").value.trim(),photo:photoData},skills,positions:collect("#positions .item","position"),education:collect("#education .edu-row","education"),projects:collect("#projects .item","project"),socials:{linkedin:$("linkedin").value.trim(),github:$("github").value.trim(),website:$("website").value.trim()},templateId:raw.templateId||1,published:true};try{localStorage.setItem(storageKey,JSON.stringify(next));localStorage.setItem("portfolioData",JSON.stringify(convert(next)));$("toast").textContent="Changes saved successfully!";$("toast").classList.add("show");setTimeout(()=>location.href="personalInfo.html",900);}catch(err){alert("Could not save your changes. Try a smaller photo.");}});
+$("edit-form").addEventListener("submit",async e=>{e.preventDefault();const next={personal:{name:$("full-name").value.trim(),title:$("title").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),location:$("location").value.trim(),bio:$("bio").value.trim(),photo:photoData},skills,positions:collect("#positions .item","position"),education:collect("#education .edu-row","education"),projects:collect("#projects .item","project"),socials:{linkedin:$("linkedin").value.trim(),github:$("github").value.trim(),website:$("website").value.trim()},templateId:raw.templateId||1,published:true};try{const res=await fetch(`${API_URL}/portfolio/me`,{method:"PUT",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify(next)});const result=await res.json();if(!res.ok){alert(result.message||"Could not save your changes.");return;}localStorage.setItem("portfolioData",JSON.stringify(convert(next)));$("toast").textContent="Changes saved successfully!";$("toast").classList.add("show");setTimeout(()=>location.href="personalInfo.html",900);}catch(err){alert("Unable to connect to the server. Is the backend running?");}});
 $("discard").addEventListener("click",()=>location.reload());
+$("delete-portfolio").addEventListener("click",async()=>{if(!confirm("Delete your portfolio completely? You will be able to create a new one from scratch."))return;try{const res=await fetch(`${API_URL}/portfolio/me`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});const result=await res.json();if(!res.ok){alert(result.message||"Could not delete your portfolio.");return;}localStorage.removeItem("portfolioData");location.href="createportfolio.html";}catch{alert("Unable to connect to the server.");}});
+
+}

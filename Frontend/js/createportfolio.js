@@ -1,11 +1,35 @@
-const currentUser = localStorage.getItem("currentUser");
-if (!currentUser) {
+const API_URL = "http://127.0.0.1:3000";
+const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+let currentUser = "";
+try { currentUser = JSON.parse(localStorage.getItem("user") || "null")?.email || ""; } catch {}
+if (!currentUser || !token) {
   window.location.href = "./Sign.html";
 }
-const storageKey = "portfolio_" + currentUser;
-if (localStorage.getItem(storageKey)) {
-  window.location.href = "./personalInfo.html"; // already has a portfolio, so edit it
-}
+// ================= First-time only =================
+// This page is for CREATING a portfolio for the FIRST time.
+// If the user already has one, disable the wizard and tell them —
+// it does NOT redirect anywhere (create and edit are kept separate).
+(async function () {
+  try {
+    const res = await fetch(`${API_URL}/portfolio/me`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (res.ok) {
+      document.querySelector(".wrapper").innerHTML = `
+        <div class="card" style="text-align:center; padding:60px 30px;">
+          <i class="fa-solid fa-circle-check" style="font-size:52px; color:#22c55e;"></i>
+          <h2 style="margin:18px 0 10px;">You already have a portfolio</h2>
+          <p style="color:#94a3b8; max-width:420px; margin:0 auto 24px;">
+            This page is only for creating your first portfolio.<br>
+            To update your existing one, use the Edit page instead.
+          </p>
+          <a href="./personalInfo.html" class="btn primary" style="text-decoration:none; padding:12px 28px;">
+            Go to Dashboard
+          </a>
+        </div>`;
+    }
+  } catch {}
+})();
 
 // Progress Bar
 let currentStep = 1;
@@ -116,14 +140,12 @@ photoInput.addEventListener("change", function () {
   reader.readAsDataURL(file);
 });
 
-// Prefill name and email from the account made in Sign Up
-const users = JSON.parse(localStorage.getItem("users")) || [];
-const me = users.find(function (u) {
-  return u.email === currentUser;
-});
+// Prefill name and email from the logged-in account (stored at login)
+let me = null;
+try { me = JSON.parse(localStorage.getItem("user") || "null"); } catch {}
 if (me) {
   fullName.value = me.name || "";
-  document.getElementById("email").value = me.email;
+  document.getElementById("email").value = me.email || "";
 }
 updateAvatar();
 
@@ -247,7 +269,7 @@ function toPortfolioShape(d) {
     contact: { email: p.email || "", phone: p.phone || "", linkedin: c.linkedin || "", github: c.github || "", website: c.website || "" }
   };
 }
-function savePortfolio() {
+async function savePortfolio() {
   const required = ["full-name", "title", "email", "phone", "bio"];
   for (const id of required) if (!val(id)) { showStep(1); document.getElementById(id).focus(); alert("Please fill in all required fields."); return false; }
   const data = {
@@ -257,10 +279,44 @@ function savePortfolio() {
   document.querySelectorAll("#positions .item").forEach(box => { const a = box.querySelectorAll("input"); if (a[0].value.trim() || a[1].value.trim()) data.positions.push({ job: a[0].value.trim(), company: a[1].value.trim(), years: a[2].value.trim(), desc: box.querySelector("textarea").value.trim() }); });
   document.querySelectorAll("#education .edu-row").forEach(row => { const a = row.querySelectorAll("input"); if (a[0].value.trim() || a[1].value.trim()) data.education.push({ degree: a[0].value.trim(), school: a[1].value.trim(), years: a[2].value.trim() }); });
   document.querySelectorAll("#projects .item").forEach(box => { const a = box.querySelectorAll("input"); if (a[0].value.trim()) data.projects.push({ name: a[0].value.trim(), github: a[1].value.trim(), demo: a[2].value.trim(), desc: box.querySelector("textarea").value.trim() }); });
-  try { localStorage.setItem(storageKey, JSON.stringify(data)); localStorage.setItem("portfolioData", JSON.stringify(toPortfolioShape(data))); }
-  catch (err) { alert("Could not save. Try a smaller photo."); return false; }
-  return true;
+  try {
+    const res = await fetch(`${API_URL}/portfolio/create-portfolio`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(data)
+    });
+    const result = await res.json();
+    if (!res.ok) {
+      // 409 = a portfolio already exists → updates belong to the Edit page
+      if (res.status === 409) {
+        alert("You already have a portfolio. Use the Edit page to update it instead of creating a new one.");
+        return false;
+      }
+      alert(result.message || "Could not save your portfolio.");
+      return false;
+    }
+    localStorage.setItem("portfolioData", JSON.stringify(toPortfolioShape(data)));
+
+    // The backend always creates the portfolio as a draft (published: false),
+    // so publish it right away — otherwise the public link shows "not available".
+    try {
+      await fetch(`${API_URL}/portfolio/publish`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ published: true })
+      });
+    } catch {}
+
+    return true;
+  } catch (err) {
+    alert("Unable to connect to the server. Is the backend running?");
+    return false;
+  }
 }
-function finish(e) { e.preventDefault(); if (savePortfolio()) location.href = "personalInfo.html"; }
+async function finish(e) {
+  e.preventDefault();
+  const ok = await savePortfolio();
+  if (ok) location.href = "personalInfo.html";
+}
 document.getElementById("btn-publish")?.addEventListener("click", finish);
 document.getElementById("finish")?.addEventListener("click", finish);

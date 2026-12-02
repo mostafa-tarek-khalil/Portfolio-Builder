@@ -106,10 +106,3 @@ export const login = async (req, res) => {
         return res.status(500).json({ status: "Failed", message: "Internal Server Error" })
     }
 }
-
-export const getProfile = async (req, res) => {
-    res.status(200).json({
-        status: "Success",
-        user: req.user
-    });
-}

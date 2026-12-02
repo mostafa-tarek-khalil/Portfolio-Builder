@@ -36,6 +36,7 @@ a {
 ul {
   list-style: none;
 }
+
 section[id] {
   scroll-margin-top: 90px;
 }
@@ -234,6 +235,7 @@ h1 {
   background: rgba(6, 182, 212, 0.12);
   border: 1px solid rgba(6, 182, 212, 0.45);
 }
+
 .check.purple {
   color: #a78bfa;
   background: rgba(124, 58, 237, 0.15);
@@ -254,6 +256,7 @@ code {
   border: 1px solid var(--border);
   border-radius: 14px;
 }
+
 .review-top {
   display: flex;
   align-items: center;
@@ -310,6 +313,7 @@ code {
   font-size: 10px;
   color: var(--muted);
 }
+
 .stars {
   color: #facc15;
   letter-spacing: 1px;
@@ -506,6 +510,7 @@ input:focus {
 .submit-btn:hover {
   opacity: 0.9;
 }
+
 /* Forget Password */
 .modal {
   display: none;
@@ -517,6 +522,7 @@ input:focus {
   padding: 20px;
   background: rgba(0, 0, 0, 0.7);
 }
+
 .modal.open {
   display: flex;
 }
@@ -530,16 +536,19 @@ input:focus {
   border: 1px solid #222c42;
   border-radius: 20px;
 }
+
 .modal-box h3 {
   font-size: 20px;
   margin-bottom: 8px;
 }
+
 .modal-box p {
   font-size: 13px;
   color: var(--muted);
   line-height: 1.6;
   margin-bottom: 18px;
 }
+
 .modal-box input {
   margin-bottom: 14px;
 }
@@ -554,6 +563,7 @@ input:focus {
   color: var(--muted);
   cursor: pointer;
 }
+
 .modal-close:hover {
   color: #fff;
 }
@@ -572,6 +582,7 @@ input:focus {
   font-size: 11px;
   color: #64748b;
   border-top: 1px solid #12172a;
+  margin-top: 15px;
 }
 
 .footer nav {
@@ -686,6 +697,19 @@ input:focus {
     justify-content: center;
     gap: 12px 18px;
   }
+
+  /* hero buttons full width on tiny screens */
+  .hero-btns .btn,
+  .nav-right .btn {
+    flex: 1;
+    text-align: center;
+  }
+
+  /* left panel text wraps cleanly */
+  .left {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 /* ================= Account picker modal ================= */
@@ -741,17 +765,27 @@ input:focus {
   font-size: 20px;
 }
 
-.picker-head i.google-icon { color: #4285f4; }
-.picker-head i.github-icon { color: #e6edf3; }
+.picker-head i.google-icon {
+  color: #4285f4;
+}
 
-.picker-head h3 { font-size: 17px; margin-bottom: 3px; }
+.picker-head i.github-icon {
+  color: #e6edf3;
+}
+
+.picker-head h3 {
+  font-size: 17px;
+  margin-bottom: 3px;
+}
 
 .picker-head p {
   color: var(--muted);
   font-size: 12px;
 }
 
-.picker-head p b { color: var(--cyan); }
+.picker-head p b {
+  color: var(--cyan);
+}
 
 .picker-list {
   display: flex;
@@ -844,11 +878,13 @@ input:focus {
 
 /* ================= Sign toast ================= */
 .sign-toast {
-  position: fixed;
-  bottom: 34px;
-  left: 50%;
-  z-index: 500;
-  transform: translate(-50%, 16px);
+  position: fixed !important;
+  top: 25px !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  z-index: 9999;
+  transform: translate(-50%, -16px);
   max-width: min(90vw, 420px);
   padding: 14px 22px;
   text-align: center;

@@ -3,6 +3,7 @@ dotenv.config()
 import express from "express";
 import cors from "cors";
 import authRouter from "./routes/auth_routes.js"
+import portfolioRouter from "./routes/portfolio_routes.js";
 
 const app = express();
 // Middlewares
@@ -17,6 +18,7 @@ app.get("/", (req, res) => {
     });
 });
 
-app.use("/", authRouter)
+app.use("/auth", authRouter)
+app.use("/portfolio", portfolioRouter)
 
 export default app;

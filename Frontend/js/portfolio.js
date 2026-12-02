@@ -56,7 +56,8 @@ function links(d) {
   if (c.email) out.push(`<a href="mailto:${esc(c.email)}">Email</a>`);
   if (safeUrl(c.github)) out.push(`<a href="${safeUrl(c.github)}" target="_blank" rel="noopener">GitHub</a>`);
   if (safeUrl(c.linkedin)) out.push(`<a href="${safeUrl(c.linkedin)}" target="_blank" rel="noopener">LinkedIn</a>`);
-  if (c.phone) out.push(`<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>`);
+  if (safeUrl(c.website)) out.push(`<a href="${safeUrl(c.website)}" target="_blank" rel="noopener">Website</a>`);
+  // phone is already shown in the meta line above — no duplicate pill
   return out.join("");
 }
 
@@ -228,24 +229,80 @@ const renderers = { 1: renderMinimal, 2: renderModernTech, 3: renderCreative, 4:
 // =====================================================
 // 4) Start
 // =====================================================
+const API_URL = "http://127.0.0.1:3000";
 const params = new URLSearchParams(location.search);
 const savedId = params.get("saved");              // ?saved=ID shows a saved snapshot (used by Personal Info)
 const isSavedView = !!savedId;
 const isPreview = params.has("preview") && !isSavedView;
+const publicId = params.get("id");                // ?id=USERID shows a published portfolio from the API
 
-const savedKey = "savedPortfolios_" + (localStorage.getItem("currentUser") || "guest");
+// Backend shape → template shape
+function normalizePortfolio(p) {
+  const per = p.personal || {}, soc = p.socials || {};
+  return {
+    templateId: p.templateId || 1,
+    published: p.published,
+    name: per.name || "",
+    jobTitle: per.title || "",
+    location: per.location || "",
+    about: per.bio || "",
+    photo: per.photo || "",
+    skills: p.skills || [],
+    experience: (p.positions || []).map(x => ({ role: x.job, company: x.company, period: x.years, description: x.desc })),
+    education: (p.education || []).map(x => ({ degree: x.degree, school: x.school, period: x.years })),
+    projects: (p.projects || []).map(x => ({ title: x.name, description: x.desc, github: x.github, demo: x.demo })),
+    contact: { email: per.email || "", phone: per.phone || "", linkedin: soc.linkedin || "", github: soc.github || "", website: soc.website || "" }
+  };
+}
+
+// must MATCH the key the dashboard reads (personalInfo.js uses user.email
+// from the "user" object written at login) — otherwise Save writes to one
+// key and the dashboard reads another and the portfolio seems not to save.
+const savedOwner = (JSON.parse(localStorage.getItem("user") || "null") || {}).email
+  || localStorage.getItem("currentUser")
+  || "guest";
+const savedKey = "savedPortfolios_" + savedOwner;
 const loadSaved = () => { try { return JSON.parse(localStorage.getItem(savedKey)) || []; } catch (e) { return []; } };
 const snapshot = isSavedView ? loadSaved().find((s) => s.id === savedId) : null;
 
+// ?id= → published portfolio straight from the backend
+async function loadPublicPortfolio(id) {
+  try {
+    const res = await fetch(`${API_URL}/portfolio/public/${id}`);
+    if (!res.ok) return null;
+    return normalizePortfolio((await res.json()).portfolio);
+  } catch { return null; }
+}
+
+const app = document.getElementById("app");
+const notice = (title, text) => { app.innerHTML = `<div class="notice"><h1>${title}</h1><p>${text}</p></div>`; };
+
+if (publicId) {
+  (async () => {
+    const data = await loadPublicPortfolio(publicId);
+    if (!data) {
+      notice("Portfolio not available", "This portfolio is not published yet.");
+    } else {
+      const templateId = Number(params.get("t")) || data.templateId || 1;
+      document.title = `${data.name || "Portfolio"} | ${data.jobTitle || ""}`;
+      document.getElementById("previewBar").hidden = true;
+      app.innerHTML = (renderers[templateId] || renderMinimal)(data);
+      document.querySelector(".wrap").insertAdjacentHTML("beforeend", footer(data));
+    }
+  })();
+} else {
 const data = snapshot ? snapshot.data : getPortfolio();
 const templateId = snapshot ? snapshot.templateId : (Number(params.get("t")) || data.templateId || 1); // ?t=2 lets you test any template
 
 document.title = `${data.name || "Portfolio"} | ${data.jobTitle || ""}`;
 document.getElementById("previewBar").hidden = !isPreview;
 
-// Public link shown in the top bar
-const slug = (data.name || "portfolio").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const publicUrl = new URL(`portfolio.html?u=${slug}`, location.href).href;
+// Public link shown in the top bar (built from the logged-in user's id)
+let myUserId = "";
+try { myUserId = JSON.parse(localStorage.getItem("user") || "null")?.id || ""; } catch {}
+const publicUrl = myUserId
+  ? new URL(`portfolio.html?id=${myUserId}`, location.href).href
+  : location.href.split("?")[0];
 document.getElementById("urlText").textContent = publicUrl.replace(/^https?:\/\//, "");
 document.getElementById("urlLink").href = publicUrl;
 document.getElementById("copyUrl").addEventListener("click", async (e) => {
@@ -255,10 +312,9 @@ document.getElementById("copyUrl").addEventListener("click", async (e) => {
   setTimeout(() => (btn.textContent = "Copy"), 1500);
 });
 
-const wantedSlug = params.get("u");
-const wrongLink = wantedSlug && wantedSlug !== slug && !isPreview;
-const app = document.getElementById("app");
-const notice = (title, text) => { app.innerHTML = `<div class="notice"><h1>${title}</h1><p>${text}</p></div>`; };
+// "?u=slug" personal-link support: the backend identifies portfolios by user id,
+// so a slug always mismatches — treat it as a normal public view instead of blocking.
+const wrongLink = false;
 
 if (isSavedView && !snapshot) {
   notice("Saved portfolio not found", "It may have been deleted.");
@@ -267,35 +323,48 @@ if (isSavedView && !snapshot) {
 } else {
   app.innerHTML = (renderers[templateId] || renderMinimal)(data);
   document.querySelector(".wrap").insertAdjacentHTML("beforeend", footer(data));
-  if (!isSavedView) setupSaveButton();   // no Save button inside the saved/full-screen view
+  if (!isSavedView) setupSaveButton(data, templateId);   // no Save button inside the saved/full-screen view
+}
 }
 
 // =====================================================
 // 5) Save button: stores a snapshot for the Personal Info page
+// NOTE: data/templateId/savedKey are passed EXPLICITLY — the old
+// closure over the `else` block's const bindings failed silently
+// and the button did nothing when clicked.
 // =====================================================
-function setupSaveButton() {
+function setupSaveButton(saveData, saveTemplateId) {
   const btn = document.getElementById("saveBtn");
+  if (!btn) return;
   const label = btn.querySelector("span");
   btn.hidden = false;
 
   btn.addEventListener("click", () => {
-    const list = loadSaved();
-    const sameAs = (s) => JSON.stringify([s.templateId, s.data]) === JSON.stringify([templateId, data]);
-    let text = "Saved ✓";
+    try {
+      const owner = (JSON.parse(localStorage.getItem("user") || "null") || {}).email
+        || localStorage.getItem("currentUser") || "guest";
+      const key = "savedPortfolios_" + owner;
+      const list = (() => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch (e) { return []; } })();
+      const sameAs = (s) => JSON.stringify([s.templateId, s.data]) === JSON.stringify([saveTemplateId, saveData]);
+      let text = "Saved ✓";
 
-    if (list.some(sameAs)) {
-      text = "Already saved";
-    } else {
-      list.unshift({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        savedAt: Date.now(),
-        templateId,
-        data: JSON.parse(JSON.stringify(data))
-      });
-      try { localStorage.setItem(savedKey, JSON.stringify(list)); }
-      catch (e) { text = "Storage full"; }
+      if (list.some(sameAs)) {
+        text = "Already saved";
+      } else {
+        list.unshift({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          savedAt: Date.now(),
+          templateId: saveTemplateId,
+          data: JSON.parse(JSON.stringify(saveData))
+        });
+        try { localStorage.setItem(key, JSON.stringify(list)); }
+        catch (e) { text = "Storage full"; }
+      }
+      if (label) label.textContent = text;
+      setTimeout(() => { if (label) label.textContent = "Save"; }, 1600);
+    } catch (e) {
+      console.error("Save failed:", e);
+      if (label) label.textContent = "Save failed";
     }
-    label.textContent = text;
-    setTimeout(() => (label.textContent = "Save"), 1600);
   });
 }

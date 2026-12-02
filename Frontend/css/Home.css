@@ -664,6 +664,9 @@ code {
 
   .nav-right {
     gap: 10px;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
   }
 
   .nav-right .btn {
@@ -712,5 +715,30 @@ code {
   .footer {
     flex-direction: column;
     text-align: center;
+    justify-content: center;
+  }
+
+  .footer nav {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* mockup tabs scroll instead of pushing layout */
+  .mockup-bar {
+    gap: 8px;
+  }
+
+  .mock-tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .cta .btn {
+    width: 100%;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 6px 12px;
   }
 }

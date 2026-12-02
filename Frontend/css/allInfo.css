@@ -448,14 +448,19 @@ a { color: inherit; text-decoration: none; }
 
 /* ================= Responsive ================= */
 @media (max-width: 640px) {
-  .navbar { padding: 11px 16px; }
+  .navbar { padding: 11px 16px; flex-wrap: wrap; gap: 10px; }
   .nav-actions .btn { padding: 8px 12px; font-size: 11px; }
 
   .wrap { width: min(100% - 28px, 1000px); gap: 15px; padding-top: 28px; }
 
   .page-head { flex-direction: column; align-items: flex-start; }
+  .page-head .print-btn { align-self: flex-start; }
+  .panel-head { flex-wrap: wrap; }
   .profile-hero { flex-direction: column; align-items: flex-start; }
+  .hero-meta h3 { font-size: 20px; }
   .link-grid, .proj-grid { grid-template-columns: 1fr; }
+  .link-card b { max-width: 100%; }
+  .proj-links { flex-wrap: wrap; }
   .footer { flex-direction: column; text-align: center; }
 }
 

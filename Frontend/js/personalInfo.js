@@ -41,16 +41,33 @@ function read(key, fallback) {
 }
 
 // ================= Load account data =================
-const currentUser = localStorage.getItem("currentUser");
+const API_URL = "http://127.0.0.1:3000";
+const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+const currentUser = (JSON.parse(localStorage.getItem("user") || "null")?.email)
+  || localStorage.getItem("currentUser");
 
-if (!currentUser) {
+if (!currentUser || !token) {
   location.replace("Sign.html");
 }
 
-const accountData = read("portfolio_" + currentUser, { personal: {} });
+// The portfolio now lives on the server — fetch it with the JWT
+let accountData = null;
 
-if (!accountData || !accountData.personal) {
-  location.replace("createportfolio.html");
+async function loadPortfolio() {
+  try {
+    const res = await fetch(`${API_URL}/portfolio/me`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) {
+      location.replace("createportfolio.html");
+      return null;
+    }
+    const data = await res.json();
+    return data.portfolio;
+  } catch {
+    location.replace("createportfolio.html");
+    return null;
+  }
 }
 
 function normalizeAccount(data) {
@@ -95,9 +112,38 @@ function normalizeAccount(data) {
   };
 }
 
-let info = normalizeAccount(accountData);
+let info = null;
+let saved = [];
+
+// ================= Bootstrap =================
+(async function () {
+  accountData = await loadPortfolio();
+  if (!accountData) return;
+
+  info = normalizeAccount(accountData);
+
+  // keep the local preview key in sync (used by portfolio.html previews)
+  localStorage.setItem(
+    DATA_KEY,
+    JSON.stringify({
+      ...info,
+      templateId: accountData.templateId || 1,
+      published: true
+    })
+  );
+
+  saved = read(SAVED_KEY + "_" + currentUser, []);
+
+  renderProfile();
+  renderStatistics();
+  renderCompletion();
+  renderInfo();
+  renderSaved();
+  renderNav();
+})();
 
 function saveCurrentPortfolioData() {
+  if (!info) return;
   localStorage.setItem(
     DATA_KEY,
     JSON.stringify({
@@ -107,10 +153,6 @@ function saveCurrentPortfolioData() {
     })
   );
 }
-
-saveCurrentPortfolioData();
-
-let saved = read(SAVED_KEY + "_" + currentUser, []);
 
 // ================= Profile overview =================
 function renderProfile() {
@@ -421,12 +463,20 @@ document.addEventListener("keydown", (event) => {
 });
 
 // ================= Keep page in sync =================
-function refresh() {
-  const latestAccount = read("portfolio_" + currentUser, accountData);
-  const latestInfo = normalizeAccount(latestAccount);
+let lastInfoJson = "";
+
+async function refresh() {
+  if (!accountData) return;
+
+  const latest = await loadPortfolio();
+  if (!latest) return;
+
+  accountData = latest;
+  const latestInfo = normalizeAccount(latest);
 
   if (JSON.stringify(latestInfo) !== JSON.stringify(info)) {
     info = latestInfo;
+    lastInfoJson = JSON.stringify(info);
     renderProfile();
     renderStatistics();
     renderCompletion();
@@ -443,14 +493,13 @@ function refresh() {
   }
 }
 
-window.addEventListener("storage", refresh);
 window.addEventListener("focus", refresh);
 
 // ================= Navbar user =================
-const users = read("users", []);
-const account = users.find((u) => u.email === currentUser) || {};
+const account = (JSON.parse(localStorage.getItem("user") || "null")) || {};
 
 function renderNav() {
+  if (!info) return;
   $("navUserName").textContent = info.name || account.name || "Guest User";
   $("navUserEmail").textContent = currentUser;
 
@@ -463,16 +512,11 @@ function renderNav() {
 }
 
 $("navLogout").addEventListener("click", () => {
+  localStorage.removeItem("token");
+  sessionStorage.removeItem("token");
+  localStorage.removeItem("user");
   localStorage.removeItem("currentUser");
   localStorage.removeItem("rememberedUser");
   sessionStorage.removeItem("sessionActive");
   location.href = "Sign.html";
 });
-
-// ================= Initial rendering =================
-renderProfile();
-renderStatistics();
-renderCompletion();
-renderInfo();
-renderSaved();
-renderNav();

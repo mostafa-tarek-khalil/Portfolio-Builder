@@ -742,4 +742,44 @@ input::placeholder {
   .section-head.top {
     flex-direction: column;
   }
+
+  /* photo upload row wraps on narrow screens */
+  .photo-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+}
+
+/* Stepper: 5 buttons don't fit under 800px — shrink labels */
+@media (max-width: 800px) {
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .step {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* nav buttons stack vertically on very small screens */
+  .nav-btns {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+
+  .nav-btns .btn {
+    width: 100%;
+  }
+
+  .nav-right .btn {
+    padding: 8px 12px;
+    font-size: 11px;
+  }
 }

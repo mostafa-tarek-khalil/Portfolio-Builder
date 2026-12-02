@@ -1,14 +1,52 @@
 // ================= All Information page =================
 const $ = (id) => document.getElementById(id);
 
-const currentUser = localStorage.getItem("currentUser");
-if (!currentUser) location.replace("Sign.html");
+const API_URL = "http://127.0.0.1:3000";
+const token = localStorage.getItem("token") || sessionStorage.getItem("token");
+if (!token) location.replace("Sign.html");
 
+// Data comes from the backend now (same source as every other page)
 let raw = {};
-try {
-  raw = JSON.parse(localStorage.getItem("portfolio_" + currentUser)) || {};
-} catch { }
-if (!raw.personal) location.replace("createportfolio.html");
+(async function () {
+  try {
+    const res = await fetch(`${API_URL}/portfolio/me`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) {
+      showNothingToView(res.status === 404 ? null : `Server error ${res.status} — is the backend running on port 3000?`);
+      return;
+    }
+    raw = (await res.json()).portfolio || {};
+    if (!raw.personal) {
+      showNothingToView();
+      return;
+    }
+    renderAllInfo();
+  } catch {
+    showNothingToView(`Can't reach the server at ${API_URL} — start it with: cd Backend && npm start`);
+  }
+})();
+
+// No portfolio yet — show a message instead of redirecting.
+function showNothingToView(serverMsg) {
+  const reason = serverMsg
+    ? `<p style="color:#f87171; margin:0 0 16px;"><b>${serverMsg}</b></p>`
+    : `<p style="color:#94a3b8; max-width:420px; margin:0 auto 24px;">
+        You haven't created a portfolio yet.<br>
+        Build your first one from the dashboard first.
+      </p>`;
+  document.querySelector(".wrap").innerHTML = `
+    <div class="panel" style="text-align:center; padding:60px 30px;">
+      <i class="fa-solid fa-folder-open" style="font-size:52px; color:#94a3b8;"></i>
+      <h2 style="margin:18px 0 10px;">Nothing to view yet</h2>
+      ${reason}
+      <a href="personalInfo.html" class="btn btn-purple" style="text-decoration:none;">
+        Go to Dashboard
+      </a>
+    </div>`;
+}
+
+function renderAllInfo() {
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({
@@ -114,3 +152,4 @@ $("aiSavedAt").textContent = "Data loaded from your saved portfolio • " +
 
 // ---------- Print ----------
 $("printBtn").addEventListener("click", () => window.print());
+}

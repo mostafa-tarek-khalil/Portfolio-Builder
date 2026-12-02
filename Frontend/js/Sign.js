@@ -6,7 +6,9 @@ const forgotLink = document.getElementById("forgot");
 const password = document.getElementById("password");
 const eyeBtn = document.getElementById("toggle-eye");
 const form = document.getElementById("auth-form");
-const API_URL = "http://localhost:3000";
+// 127.0.0.1 instead of localhost: avoids browsers resolving localhost to IPv6
+// which makes fetch fail instantly ("Unable to connect") even when the server is up.
+const API_URL = "http://127.0.0.1:3000";
 //Sign In / Create Account
 tabSignup.addEventListener("click", function () {
   tabSignup.classList.add("active");
@@ -70,9 +72,6 @@ form.addEventListener("submit", async function (event) {
   const pass = password.value;
   const isSignup = tabSignup.classList.contains("active");
 
-  const users = JSON.parse(localStorage.getItem("users")) || [];
-
-
   if (isSignup) {
     const name = document.getElementById("name").value.trim();
 
@@ -85,7 +84,7 @@ form.addEventListener("submit", async function (event) {
       submitBtn.disabled = true;
       submitBtn.textContent = "Creating Account...";
 
-      const response = await fetch(`${API_URL}/register`, {
+      const response = await fetch(`${API_URL}/auth/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -122,7 +121,7 @@ form.addEventListener("submit", async function (event) {
       submitBtn.disabled = true;
       submitBtn.textContent = "Signing In...";
 
-      const response = await fetch(`${API_URL}/login`, {
+      const response = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -142,6 +141,7 @@ form.addEventListener("submit", async function (event) {
 
       // Save the user's email using the existing mechanism
       handleRemember(data.user.email);
+      localStorage.setItem("user", JSON.stringify(data.user));
 
       // Remove any old token
       localStorage.removeItem("token");
@@ -156,15 +156,19 @@ form.addEventListener("submit", async function (event) {
 
       showToast(data.message, true);
 
-      // Navigate according to whether the user has a saved portfolio
-      const hasPortfolio = Boolean(
-        localStorage.getItem("portfolio_" + data.user.email)
-      );
+      // Ask the backend whether this user has a portfolio yet
+      let hasPortfolio = false;
+      try {
+        const res = await fetch(`${API_URL}/portfolio/me`, {
+          headers: { Authorization: `Bearer ${data.token}` }
+        });
+        hasPortfolio = res.ok;
+      } catch {}
 
       goTo(
         hasPortfolio
-          ? "personalInfo.html"
-          : "createportfolio.html"
+          ? "personalInfo.html"            // existing user → dashboard (edit from there)
+          : "createportfolio.html"          // first time → build it
       );
 
     } catch (error) {
@@ -278,7 +282,7 @@ function openAccountPicker(provider) {
 
   // Bind handlers directly to each item
   modal.querySelectorAll(".picker-item").forEach((item) => {
-    item.addEventListener("click", (e) => {
+    item.addEventListener("click", async (e) => {
       e.preventDefault();
 
       if (item.classList.contains("picker-other")) {
@@ -292,14 +296,64 @@ function openAccountPicker(provider) {
       const user = users.find((u) => u.email === email);
       if (!user) return;
 
-      localStorage.setItem("currentUser", email);
-      sessionStorage.setItem("sessionActive", "1");
-
       modal.classList.remove("open");
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Signing in...`;
 
-      const hasPortfolio = Boolean(localStorage.getItem("portfolio_" + email));
-      goTo(hasPortfolio ? "personalInfo.html" : "createportfolio.html");
+      // The dashboard pages require a real JWT from the backend,
+      // so a demo social login must register/sign in through the API
+      // instead of writing only local keys (that caused a redirect loop
+      // back to the sign-in page).
+      try {
+        const res = await fetch(`${API_URL}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: user.email, password: user.password || provider + "@2026" })
+        });
+
+        if (!res.ok) {
+          // account not on the backend yet → register then sign in
+          const reg = await fetch(`${API_URL}/auth/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: user.name, email: user.email, password: user.password || provider + "@2026" })
+          });
+          if (!reg.ok) {
+            showToast((await reg.json().catch(() => ({}))).message || "Demo sign-in failed.");
+            return;
+          }
+        }
+
+        const loginRes = await fetch(`${API_URL}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: user.email, password: user.password || provider + "@2026" })
+        });
+        if (!loginRes.ok) {
+          showToast("Demo sign-in failed.");
+          return;
+        }
+
+        const data = await loginRes.json();
+        handleRemember(user.email);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem("token", data.token);
+        sessionStorage.setItem("token", data.token);
+
+        showToast("Signed in successfully", true);
+
+        // check whether this user already has a portfolio
+        let hasPortfolio = false;
+        try {
+          const pr = await fetch(`${API_URL}/portfolio/me`, {
+            headers: { Authorization: `Bearer ${data.token}` }
+          });
+          hasPortfolio = pr.ok;
+        } catch {}
+
+        goTo(hasPortfolio ? "personalInfo.html" : "createportfolio.html");
+      } catch {
+        showToast("Unable to connect to server.");
+      }
     });
   });
 
@@ -360,26 +414,10 @@ forgotModal.addEventListener("click", function (e) {
   if (e.target === forgotModal) closeModal();
 });
 
+// NOTE: the backend has no forgot-password endpoint yet,
+// so the reset form is disabled until that API exists.
 forgotForm.addEventListener("submit", function (e) {
   e.preventDefault();
-
-  const email = document.getElementById("reset-email").value.trim();
-  const newPass = document.getElementById("new-password").value;
-
-  const users = JSON.parse(localStorage.getItem("users")) || [];
-
-  const user = users.find(function (u) {
-    return u.email === email;
-  });
-
-  if (!user) {
-    alert("This email is not registered.");
-    return;
-  }
-
-  user.password = newPass;
-  localStorage.setItem("users", JSON.stringify(users));
-
-  alert("Password changed successfully!");
+  showToast("Password reset is not available yet.");
   closeModal();
 });

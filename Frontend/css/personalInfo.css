@@ -1315,6 +1315,36 @@ button:focus-visible {
 @media (max-width: 760px) {
   .nav-links { display: none; }
   .navbar { justify-content: space-between; }
+
+  /* keep the whole dashboard header usable on small screens */
+  .navbar { flex-wrap: wrap; gap: 10px; }
+
+  .member-since { display: none; }
+
+  .profile {
+    flex-wrap: wrap;
+  }
+
+  .sp-card iframe,
+  .thumb iframe {
+    transform: scale(.24);
+  }
+
+  .swal-box {
+    width: min(94vw, 400px);
+  }
+}
+
+/* between 640 and 760: three small nav buttons still fit */
+@media (max-width: 900px) and (min-width: 761px) {
+  .nav-links {
+    gap: 14px;
+    font-size: 12px;
+  }
+
+  .nav-user-info {
+    max-width: 110px;
+  }
 }
 
 /* ================= Entrance animations ================= */
