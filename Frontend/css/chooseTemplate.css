@@ -1,4 +1,4 @@
-/* Template picker (theme comes from personalInfo.css) */
+/* Template picker (colors come from variables.css) */
 .pick-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -8,17 +8,17 @@
 .tpl-card {
     display: flex;
     flex-direction: column;
-    background: var(--panel);
-    border: 1px solid var(--border);
+    background: var(--panel-300);
+    border: 1px solid var(--line-620);
     border-radius: 16px;
     overflow: hidden;
     transition: border-color .25s, transform .25s, box-shadow .25s;
 }
 
 .tpl-card:hover {
-    border-color: var(--purple);
+    border-color: var(--purple-500);
     transform: translateY(-4px);
-    box-shadow: 0 14px 40px rgba(168, 85, 247, .15);
+    box-shadow: 0 14px 40px var(--purple-glow-06);
 }
 
 /* Image area: your image covers the placeholder when the file exists */
@@ -26,8 +26,8 @@
     position: relative;
     aspect-ratio: 16 / 10;
     overflow: hidden;
-    border-bottom: 1px solid var(--border);
-    background: linear-gradient(135deg, #1a1040, #0d1220 70%);
+    border-bottom: 1px solid var(--line-620);
+    background: linear-gradient(135deg, var(--violet-950), var(--panel-300) 70%);
 }
 
 .tpl-img img {
@@ -54,18 +54,18 @@
     gap: 8px;
     text-align: center;
     padding: 16px;
-    color: var(--muted);
+    color: var(--slate-400);
 }
 
 .ph b {
     font-size: 34px;
-    color: #3b2a82;
+    color: var(--violet-800);
 }
 
 .ph code {
     font-family: "JetBrains Mono", Consolas, monospace;
     font-size: 11px;
-    color: #6f7a96;
+    color: var(--slate-550);
 }
 
 .tpl-info {
