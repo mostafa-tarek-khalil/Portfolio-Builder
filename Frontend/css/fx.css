@@ -1,4 +1,4 @@
-/* ================= FolioCraft FX — shared styles ================= */
+/* ================= FolioCraft FX  -  shared styles ================= */
 .fx-progress {
   position: fixed;
   top: 0;
@@ -7,8 +7,8 @@
   width: 0;
   height: 3px;
   border-radius: 0 3px 3px 0;
-  background: linear-gradient(90deg, #19b8e6, #8b5cf6, #a855f7);
-  box-shadow: 0 0 12px rgba(139, 92, 246, .8);
+  background: linear-gradient(90deg, var(--cyan-500), var(--violet-500), var(--purple-500));
+  box-shadow: 0 0 12px var(--violet-glow-25);
   transition: width .1s linear;
   pointer-events: none;
 }
@@ -48,7 +48,7 @@ body>*:not(.fx-particles):not(.fx-orbs):not(.fx-progress):not([class*="modal"]):
   height: 420px;
   top: -140px;
   right: -120px;
-  background: radial-gradient(circle at 30% 30%, #6d5cf0, #a855f7);
+  background: radial-gradient(circle at 30% 30%, var(--indigo-450), var(--purple-500));
 }
 
 .fx-orb.o2 {
@@ -56,7 +56,7 @@ body>*:not(.fx-particles):not(.fx-orbs):not(.fx-progress):not([class*="modal"]):
   height: 320px;
   bottom: -100px;
   left: -110px;
-  background: radial-gradient(circle at 30% 30%, #06b6d4, #4f46e5);
+  background: radial-gradient(circle at 30% 30%, var(--cyan-600), var(--indigo-600));
   animation-delay: -6s;
 }
 
@@ -65,7 +65,7 @@ body>*:not(.fx-particles):not(.fx-orbs):not(.fx-progress):not([class*="modal"]):
   height: 220px;
   top: 45%;
   left: 55%;
-  background: radial-gradient(circle at 30% 30%, #a78bfa, #22d3ee);
+  background: radial-gradient(circle at 30% 30%, var(--violet-280), var(--cyan-450));
   opacity: .22;
   animation-delay: -12s;
 }
@@ -96,21 +96,21 @@ body>*:not(.fx-particles):not(.fx-orbs):not(.fx-progress):not([class*="modal"]):
 }
 
 /* ============================================================
-   SHARED BUTTON SYSTEM — loaded on every page (fx.css is linked
+   SHARED BUTTON SYSTEM - loaded on every page (fx.css is linked
    on all pages) so buttons look identical everywhere.
    Page CSS keeps its own .btn-* classes; these rules unify the
    gradient, the hover lift and the outline accent.
    ============================================================ */
 
-/* the primary action gradient is the same cyan→purple everywhere */
+/* the primary action gradient is the same cyan->purple everywhere */
 .btn-primary,
 .submit-btn,
 .btn-purple,
 .nav .btn.btn-primary {
-  color: #fff;
+  color: var(--white);
   border: none;
-  background: linear-gradient(90deg, #06b6d4, #7c3aed);
-  box-shadow: 0 8px 24px rgba(79, 70, 229, .35);
+  background: linear-gradient(90deg, var(--cyan-600), var(--purple-600));
+  box-shadow: 0 8px 24px var(--indigo-glow-12);
 }
 
 .btn-primary:hover,
@@ -122,8 +122,8 @@ body>*:not(.fx-particles):not(.fx-orbs):not(.fx-progress):not([class*="modal"]):
 
 /* outline buttons share the same hover accent */
 .btn-outline:hover {
-  border-color: var(--cyan, #06b6d4);
-  color: #fff;
+  border-color: var(--cyan, var(--cyan-600));
+  color: var(--white);
   transform: translateY(-2px);
 }
 
@@ -131,7 +131,7 @@ body>*:not(.fx-particles):not(.fx-orbs):not(.fx-progress):not([class*="modal"]):
 .btn:focus-visible,
 .submit-btn:focus-visible,
 .btn:focus-visible {
-  outline: 2px solid var(--cyan, #06b6d4);
+  outline: 2px solid var(--cyan, var(--cyan-600));
   outline-offset: 3px;
 }
 
@@ -148,7 +148,7 @@ body>*:not(.fx-particles):not(.fx-orbs):not(.fx-progress):not([class*="modal"]):
 }
 
 /* ============================================================
-   GLOBAL RESPONSIVE SAFETY NET — fixes common overflow issues
+   GLOBAL RESPONSIVE SAFETY NET - fixes common overflow issues
    on small screens for every page without touching layouts.
    ============================================================ */
 
@@ -207,3 +207,5 @@ img, video, canvas, iframe {
     padding: 18px 14px !important;
   }
 }
+
+
